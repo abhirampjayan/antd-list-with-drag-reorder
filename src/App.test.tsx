@@ -14,3 +14,8 @@ test("renders list items", () => {
   expect(screen.getByText("Angular")).toBeInTheDocument();
   expect(screen.getByText("Vue")).toBeInTheDocument();
 });
+
+test("renders save order button", () => {
+  render(<App />);
+  expect(screen.getByText("Save Order")).toBeInTheDocument();
+});
