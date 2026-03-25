@@ -1,33 +1,71 @@
-import React from "react";
+import React, { useRef } from "react";
 import { List, Avatar, Typography } from "antd";
 import { HolderOutlined } from "@ant-design/icons";
-import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { ListItem } from "../../types";
+import { useDrag, useDrop } from "react-dnd";
+import { ListItem, DRAG_TYPE } from "../../types";
 
 const { Text } = Typography;
 
-interface DraggableItemProps {
-  item: ListItem;
-  isDragOverlay?: boolean;
+interface DragItem {
+  id: string;
+  index: number;
 }
 
-const DraggableItem: React.FC<DraggableItemProps> = ({ item }) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDragRef,
-    isDragging,
-  } = useDraggable({ id: item.id });
+interface DraggableItemProps {
+  item: ListItem;
+  index: number;
+  onMoveItem: (dragIndex: number, hoverIndex: number) => void;
+}
 
-  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: item.id });
+const DraggableItem: React.FC<DraggableItemProps> = ({
+  item,
+  index,
+  onMoveItem,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  const [{ isDragging }, dragRef, previewRef] = useDrag({
+    type: DRAG_TYPE,
+    item: (): DragItem => ({ id: item.id, index }),
+    collect: (monitor) => ({
+      isDragging: monitor.isDragging(),
+    }),
+  });
+
+  const [{ isOver }, dropRef] = useDrop<DragItem, void, { isOver: boolean }>({
+    accept: DRAG_TYPE,
+    hover: (draggedItem, monitor) => {
+      if (!ref.current) return;
+      const dragIndex = draggedItem.index;
+      const hoverIndex = index;
+
+      if (dragIndex === hoverIndex) return;
+
+      const hoverBoundingRect = ref.current.getBoundingClientRect();
+      const hoverMiddleY =
+        (hoverBoundingRect.bottom - hoverBoundingRect.top) / 2;
+      const clientOffset = monitor.getClientOffset();
+      if (!clientOffset) return;
+      const hoverClientY = clientOffset.y - hoverBoundingRect.top;
+
+      // Only move when the cursor has crossed half of the item height
+      if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) return;
+      if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) return;
+
+      onMoveItem(dragIndex, hoverIndex);
+      draggedItem.index = hoverIndex;
+    },
+    collect: (monitor) => ({
+      isOver: monitor.isOver(),
+    }),
+  });
+
+  // Combine drag preview and drop refs on the container
+  previewRef(dropRef(ref));
 
   return (
     <div
-      ref={(node) => {
-        setDragRef(node);
-        setDropRef(node);
-      }}
-      {...attributes}
+      ref={ref}
       style={{
         opacity: isDragging ? 0.4 : 1,
         transition: "opacity 0.2s ease",
@@ -56,14 +94,15 @@ const DraggableItem: React.FC<DraggableItemProps> = ({ item }) => {
             width: "100%",
           }}
         >
-          <HolderOutlined
-            {...listeners}
-            style={{
-              cursor: isDragging ? "grabbing" : "grab",
-              color: "#999",
-              fontSize: 16,
-            }}
-          />
+          <span ref={dragRef} style={{ display: "flex" }}>
+            <HolderOutlined
+              style={{
+                cursor: isDragging ? "grabbing" : "grab",
+                color: "#999",
+                fontSize: 16,
+              }}
+            />
+          </span>
           <List.Item.Meta
             avatar={
               <Avatar style={{ backgroundColor: "#1677ff" }}>

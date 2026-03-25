@@ -4,3 +4,5 @@ export interface ListItem {
   description: string;
   avatar: string;
 }
+
+export const DRAG_TYPE = "LIST_ITEM";
