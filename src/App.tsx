@@ -1,6 +1,6 @@
 import React from "react";
 import { Typography } from "antd";
-import DraggableList from "./DraggableList";
+import DraggableList from "./components/DraggableList";
 
 const { Title } = Typography;
 
