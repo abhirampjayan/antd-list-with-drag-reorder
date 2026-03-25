@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { List } from "antd";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
@@ -6,8 +6,16 @@ import DraggableItem from "./DraggableItem";
 import { ListItem } from "../../types";
 import { initialItems } from "../../data/items";
 
-const DraggableList: React.FC = () => {
+interface DraggableListProps {
+  onOrderChange: (items: ListItem[]) => void;
+}
+
+const DraggableList: React.FC<DraggableListProps> = ({ onOrderChange }) => {
   const [items, setItems] = useState<ListItem[]>(initialItems);
+
+  useEffect(() => {
+    onOrderChange(items);
+  }, [items, onOrderChange]);
 
   const moveItem = useCallback((dragIndex: number, hoverIndex: number) => {
     setItems((prev) => {
